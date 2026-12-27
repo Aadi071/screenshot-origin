@@ -83,6 +83,16 @@ test("F8: a reason when there is no code", async () => {
   expect([code, stdout]).toEqual([2, ""]);
 });
 
+test("two shapes like the corners of a code are not a part of one", async () => {
+  // As the "o" in "Home" and "About" in a dark menu.
+  const ring = (x: number): string => `<rect x="${x + 2}" y="102" width="24" height="24" fill="none" stroke="#000" stroke-width="4"/><rect x="${x + 8}" y="108" width="12" height="12"/>`;
+  const picture = (between: string): Buffer => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/>${ring(100)}${ring(188)}${between}</svg>`);
+  // In a real code, dark and light squares alternate between them.
+  const line = Array.from({ length: 7 }, (_, i) => `<rect x="${132 + i * 8}" y="124" width="4" height="4"/>`).join("");
+  expect((await inspect(picture(line))).reason).toMatch(/^There is only a part of a code/);
+  expect((await inspect(picture(""))).reason).toMatch(/^The corner was probably cut off, the picture was made too small/);
+});
+
 test("another code in the picture is ignored, also next to ours", async () => {
   const other = await sharp(codeWith("https://example.com/pay?order=991", 3)).png().toBuffer();
   for (const [left, top] of [[1240, 700], [1263, 789], [40, 40]] as const) {

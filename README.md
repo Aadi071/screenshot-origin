@@ -74,14 +74,16 @@ screenshotOrigin({ show: process.env.CF_PAGES_BRANCH === "main" ? "preview" : "a
 Write the script to a file before each build, and load it in your HTML:
 
 ```sh
-npx screenshot-origin script --out public/screenshot-origin.js
+npx screenshot-origin script --mode preview --out public/screenshot-origin.js
 ```
 
 ```html
 <script src="/screenshot-origin.js"></script>
 ```
 
-With `NODE_ENV=production`, or `--mode production`, the file is empty. For Webpack, there is [a sample plugin](examples/webpack-plugin.mjs), and [Adding a build tool](docs/build-tools.md) explains how to write one.
+**Use `--mode production` for your production build.** The file is then empty. `NODE_ENV=production` does the same, but many build tools set it only for themselves, and not for the command before them. Without a mode, the file shows the code, and the command warns you.
+
+For Webpack, there is [a sample plugin](examples/webpack-plugin.mjs), and [Adding a build tool](docs/build-tools.md) explains how to write one.
 
 ## Reading pictures
 

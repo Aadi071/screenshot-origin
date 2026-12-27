@@ -84,6 +84,9 @@ test("a build without a Git folder asks the host", async () => {
   expect(await builtFrom(dir, {})).toBe("");
   expect(await builtFrom(dir, { VERCEL_GIT_COMMIT_SHA: "0123456789abcdef0123456789abcdef01234567" })).toBe("0123456789");
   expect(await builtFrom(dir, { COMMIT_REF: "main" })).toBe("");
+  // Repos with SHA-256 have commits of 64 characters.
+  expect(await builtFrom(dir, { VERCEL_GIT_COMMIT_SHA: "0123456789abcdef".repeat(4) })).toBe("0123456789");
+  expect(await builtFrom(dir, { VERCEL_GIT_COMMIT_SHA: `${"0123456789abcdef".repeat(4)}0` })).toBe("");
 });
 
 test("a pull request in GitHub Actions shows the pushed commit, not the temporary merge", async () => {
@@ -104,7 +107,7 @@ test("the script and page commands", async () => {
   const out = temporaryFolder();
   mkdirSync(path.join(out, "public"));
   const at = (name: string): string => path.join(out, name);
-  const made = await run(["script", "--out", at("public/origin.js"), "--corner", "top-left", "--page", "/customers/:name"], { cwd: dir });
+  const made = await run(["script", "--out", at("public/origin.js"), "--corner", "top-left", "--page", "/customers/:name", "--mode", "preview"], { cwd: dir });
   expect(made).toEqual({ code: 0, stdout: "", stderr: "" });
   const script = readFileSync(at("public/origin.js"), "utf8");
   expect(script).toContain(git(dir, "rev-parse", "HEAD").slice(0, 10));
@@ -117,6 +120,21 @@ test("the script and page commands", async () => {
 
   expect((await run(["page", "-o", at("reader.html")])).code).toBe(0);
   expect(readFileSync(at("reader.html"), "utf8")).toContain("Content-Security-Policy");
+});
+
+test("the script command warns when nobody says whether this is a production build", async () => {
+  const cwd = repo();
+  const said = async (args: string[], env: Record<string, string> = {}): Promise<string> => (await run(["script", "--out", path.join(cwd, "origin.js"), ...args], { cwd, env })).stderr;
+  const [forgotten, ...clear] = await Promise.all([
+    said([]),
+    said(["--mode", "staging"]),
+    said([], { NODE_ENV: "development" }),
+    said([], { VERCEL_ENV: "preview" }),
+    said(["--show", "always"]),
+    said(["--show", "key"]),
+  ]);
+  expect(forgotten).toMatch(/^No mode is given, so this script shows the code\..*"--mode production"/);
+  expect(clear).toEqual(["", "", "", "", ""]);
 });
 
 test("wrong use ends with 2", async () => {

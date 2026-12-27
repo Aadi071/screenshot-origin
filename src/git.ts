@@ -20,7 +20,8 @@ async function git(dir: string, ...args: string[]): Promise<string | undefined> 
 /** Where hosts write the commit, for builds without a Git folder. */
 const HOSTS = ["VERCEL_GIT_COMMIT_SHA", "COMMIT_REF", "CF_PAGES_COMMIT_SHA", "RENDER_GIT_COMMIT", "GITHUB_SHA", "CI_COMMIT_SHA"];
 
-export const isCommit = (text: string | undefined): text is string => /^[0-9a-f]{7,40}$/.test(text ?? "");
+/** Up to 40 characters, or 64 in repos that use SHA-256. */
+export const isCommit = (text: string | undefined): text is string => /^[0-9a-f]{7,64}$/.test(text ?? "");
 
 /** The commit of a build, with a `+` for uncommitted changes. Empty when it is not known. */
 export async function builtFrom(dir: string, env: Env): Promise<string> {

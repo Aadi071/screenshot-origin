@@ -76,8 +76,12 @@ export function find(picture: Picture): Found {
 }
 
 function search(gray: Gray, box: Box, scale: number, seen: Seen): Origin | undefined {
-  const eyes = findEyes(enlarge(gray, box, scale)).map((eye) => ({ x: box.x + eye.x / scale, y: box.y + eye.y / scale, square: eye.square / scale }));
-  seen.part ||= eyes.some((one) => eyes.some((other) => areNeighbours(one, other)));
+  const image = enlarge(gray, box, scale);
+  const dark = darkPixels(image);
+  const found = findEyes(image, dark);
+  const at = lookUp(image, dark);
+  seen.part ||= found.some((one) => found.some((other) => areNeighbours(one, other, at)));
+  const eyes = found.map((eye) => ({ x: box.x + eye.x / scale, y: box.y + eye.y / scale, square: eye.square / scale }));
   for (const code of codes(eyes)) {
     const text = decode(gray, code);
     const origin = text === undefined ? undefined : parse(text);
@@ -199,6 +203,11 @@ function darkPixels({ data, width, height }: Gray): Uint8Array {
   return dark;
 }
 
+type LookUp = (x: number, y: number) => number;
+
+/** The value of the dark pixels at any place, and 0 outside the picture. */
+const lookUp = ({ width, height }: Gray, dark: Uint8Array): LookUp => (x, y) => (x >= 0 && y >= 0 && x < width && y < height ? dark[Math.floor(y) * width + Math.floor(x)]! : 0);
+
 /** Dark, light, dark, light, dark with the widths 1, 1, 3, 1, 1: the large squares of a QR code look like this from every side. */
 function isEye(a: number, b: number, c: number, d: number, e: number): boolean {
   const square = (a + b + c + d + e) / 7;
@@ -206,10 +215,9 @@ function isEye(a: number, b: number, c: number, d: number, e: number): boolean {
   return square >= 1 && Math.abs(c - 3 * square) <= 1.2 * square && one(a) && one(b) && one(d) && one(e);
 }
 
-function findEyes(gray: Gray): Eye[] {
+function findEyes(gray: Gray, dark: Uint8Array): Eye[] {
   const { width, height } = gray;
-  const dark = darkPixels(gray);
-  const at = (x: number, y: number): number => (x >= 0 && y >= 0 && x < width && y < height ? dark[Math.floor(y) * width + Math.floor(x)]! : 0);
+  const at = lookUp(gray, dark);
 
   /** The middle of the five runs through a point, up and down. */
   const middleOf = (x: number, y: number, limit: number): number | undefined => {
@@ -262,11 +270,24 @@ function findEyes(gray: Gray): Eye[] {
   return eyes;
 }
 
-/** Whether they can be two corners of the same code. */
-function areNeighbours(one: Eye, other: Eye): boolean {
+/** Whether they are two corners of the same code, with `one` on the left of the other or above it. */
+function areNeighbours(one: Eye, other: Eye, at: LookUp): boolean {
   const { square } = one;
-  const [near, far] = [Math.abs(one.x - other.x), Math.abs(one.y - other.y)].sort((a, b) => a - b) as [number, number];
-  return near < 2 * square && far > 12 * square && far < 45 * square && Math.abs(other.square - square) < 0.3 * square;
+  const [x, y] = [other.x - one.x, other.y - one.y];
+  const [near, far] = [Math.min(Math.abs(x), Math.abs(y)), Math.max(x, y)];
+  if (near >= 2 * square || far <= 12 * square || far >= 45 * square || Math.abs(other.square - square) >= 0.3 * square) return false;
+
+  // Two letters can look like corners too. But in a code, dark and light squares alternate on a line between them.
+  // The distance is always 14, 18, 22 or more squares, which gives the exact width of one.
+  const squares = 14 + 4 * Math.max(0, Math.round((far / square - 14) / 4));
+  const step = far / squares;
+  let right = 0;
+  for (let i = 5; i <= squares - 5; i++) {
+    const [along, across] = [i * step, 3 * step];
+    const dark = x > y ? at(one.x + along, one.y + across) : at(one.x + across, one.y + along);
+    if (dark === i % 2) right++;
+  }
+  return right >= 0.8 * (squares - 9);
 }
 
 /** Three of them in the corners of a square are one code. Screenshots are never turned. */

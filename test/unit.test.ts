@@ -125,6 +125,10 @@ test.each([
   await expect(prepare(options as never, { root: ROOT, production: true })).rejects.toThrow(message);
 });
 
+test("the commit option takes the 64 characters of a repo with SHA-256", async () => {
+  expect((await prepare({ commit: "a1b2c3d4".repeat(8) }, { root: ROOT, production: false })).commit).toBe("a1b2c3d4a1");
+});
+
 test("the settings cannot end the script tag", async () => {
   const { script } = await prepare({ commit: "a1b2c3d", pages: ["/</script><script>alert(1)"] }, { root: ROOT, production: false });
   expect(script).not.toContain("</script");

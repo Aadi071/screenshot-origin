@@ -46,7 +46,7 @@ export async function prepare(options: Options, build: Build): Promise<Prepared>
   if (wrong !== undefined || corners.length === 0) throw new SetupError(`"corner" has to be one of ${CORNERS.join(", ")}, not "${wrong ?? ""}"`);
   const page = pages.find((pattern) => !pattern.startsWith("/"));
   if (page !== undefined) throw new SetupError(`Each of "pages" has to start with a slash, not "${page}"`);
-  if (options.commit !== undefined && !isCommit(options.commit)) throw new SetupError(`"commit" has to be 7 to 40 characters from 0-9 and a-f, not "${options.commit}"`);
+  if (options.commit !== undefined && !isCommit(options.commit)) throw new SetupError(`"commit" has to be 7 to 64 characters from 0-9 and a-f, not "${options.commit}"`);
   if (show === "preview" && build.production) return { script: null, commit: null };
 
   const commit = options.commit?.slice(0, COMMIT_LENGTH) ?? (await builtFrom(build.root, build.env ?? process.env));

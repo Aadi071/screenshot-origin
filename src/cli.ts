@@ -103,7 +103,14 @@ async function main(): Promise<number> {
     const made = await prepare(given, { root: values.dir, production: isProduction(values.mode) });
     await deliver(made.script ?? "", values.out);
     if (made.script === null) console.error("Production build: the script is empty.");
-    else if (!made.commit) console.error('The commit is not known. Set "--commit" to show it.');
+    else {
+      // A host that knows its previews gives the same answer for every mode.
+      const hostKnows = !isProduction("production");
+      if (values.mode === "" && !hostKnows && (show ?? "preview") === "preview") {
+        console.error('No mode is given, so this script shows the code. For a production build, add "--mode production". For any other, "--mode preview" hides this message.');
+      }
+      if (!made.commit) console.error('The commit is not known. Set "--commit" to show it.');
+    }
     return 0;
   }
   throw new SetupError(`Unknown command: ${command}`);

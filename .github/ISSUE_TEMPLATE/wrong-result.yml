@@ -1,0 +1,26 @@
+name: Wrong result
+description: A picture cannot be read, the answer is wrong, or the code gets in the way
+labels: [bug]
+body:
+  - type: textarea
+    id: picture
+    attributes:
+      label: The screenshot
+      description: Only when it shows nothing private. Add it as a ZIP file, because GitHub can change pictures
+    validations: { required: false }
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of `screenshot-origin read`
+      render: text
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: Also say how the picture was sent, for example through which chat
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes:
+      label: Versions of screenshot-origin, the browser, Node and the build tool

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Shop</title>
+<style>
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; }
+header { display: flex; gap: 16px; padding: 12px 20px; border-bottom: 1px solid #ddd; }
+main { padding: 12px 20px; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: 6px 8px; border-bottom: 1px solid #eee; }
+#chat { position: fixed; right: 0; bottom: 0; width: 180px; height: 48px; }
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+</style>
+</head>
+<body>
+<header><strong>Shop</strong><a href="/orders">Orders</a><a href="/orders/991?q=asha">Order 991</a><a href="/customers/asha">Customer</a><button id="open">Open dialog</button></header>
+<main></main>
+<button id="chat">Clicked 0 times</button>
+<dialog><p>Are you sure?</p><button id="close">Close</button></dialog>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

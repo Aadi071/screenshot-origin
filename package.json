@@ -1,0 +1,78 @@
+{
+  "name": "screenshot-origin",
+  "version": "0.1.0",
+  "description": "Turn a bug screenshot into the exact commit, page and window size of your web app.",
+  "keywords": [
+    "screenshot",
+    "bug-report",
+    "git",
+    "commit",
+    "qr-code",
+    "vite-plugin",
+    "preview",
+    "debugging"
+  ],
+  "license": "MIT",
+  "author": "Aadi071",
+  "homepage": "https://github.com/Aadi071/screenshot-origin#readme",
+  "bugs": "https://github.com/Aadi071/screenshot-origin/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aadi071/screenshot-origin.git"
+  },
+  "type": "module",
+  "bin": {
+    "screenshot-origin": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./client": {
+      "types": "./client.d.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "client.d.ts",
+    "dist",
+    "!dist/browser/*.js"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/bundle.mjs",
+    "typecheck": "npm run build && tsc",
+    "test": "npm run build && vitest run",
+    "sample": "npm run build && vite sample-app",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "sharp": "^0.35.6"
+  },
+  "peerDependencies": {
+    "vite": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "lean-qr": "^2.7.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "webpack": "^5.114.4"
+  }
+}

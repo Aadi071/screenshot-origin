@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>screenshot-origin reader</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#18181b, #f4f4f5);
+  --quiet: light-dark(#52525b, #a1a1aa);
+  --line: light-dark(#d4d4d8, #3f3f46);
+  --page: light-dark(#fafafa, #131316);
+  --card: light-dark(#fff, #1c1c20);
+  --accent: light-dark(#0f766e, #5eead4);
+}
+* { box-sizing: border-box; margin: 0; }
+body { max-width: 640px; margin: 0 auto; padding: 48px 16px; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+h1 { font-size: 22px; line-height: 1.25; letter-spacing: -.01em; }
+p { color: var(--quiet); text-wrap: pretty; }
+h1 + p { margin: 4px 0 20px; }
+#drop { display: grid; gap: 2px; padding: 28px 16px; border: 1.5px dashed var(--line); border-radius: 10px; background: var(--card); text-align: center; cursor: pointer; }
+#drop:hover, #drop.over { border-color: var(--accent); }
+#drop:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+#drop strong { font-weight: 600; }
+#drop span { color: var(--quiet); font-size: 13px; }
+#drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+ul { display: grid; gap: 10px; margin-top: 14px; padding: 0; list-style: none; }
+li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+li img { width: 112px; max-height: 84px; object-fit: cover; object-position: top; border-radius: 4px; }
+h2 { overflow: hidden; margin-bottom: 4px; font-size: 13px; font-weight: 500; color: var(--quiet); text-overflow: ellipsis; white-space: nowrap; }
+dl { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 1px 10px; }
+dt { color: var(--quiet); }
+dd { overflow-wrap: anywhere; font: 14px/1.6 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+dd small { display: block; color: var(--quiet); font: 13px/1.4 system-ui, sans-serif; }
+li p { color: var(--text); }
+@media (max-width: 440px) { li { grid-template-columns: 1fr; } li img { display: none; } }
+</style>
+</head>
+<body>
+<h1>Which build is this screenshot from?</h1>
+<p>Pictures are read on this computer. This page cannot send them anywhere.</p>
+<label id="drop">
+  <strong>Choose a screenshot</strong>
+  <span>or drop it here, or paste it</span>
+  <input type="file" accept="image/*" multiple>
+</label>
+<ul aria-live="polite"></ul>
+<script></script>
+</body>
+</html>

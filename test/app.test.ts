@@ -156,7 +156,8 @@ test("while developing, uncommitted changes and new commits are shown without a 
     };
     await expect.poll(state, SLOW).toBe(sha);
     await page.evaluate(() => ((window as { stays?: boolean }).stays = true));
-    write(dir, { "new.txt": "new" });
+    // A file that Git knows. On a CI server, new ones do not count.
+    write(dir, { "a.txt": "changed" });
     await page.evaluate(() => dispatchEvent(new Event("focus")));
     await expect.poll(state, SLOW).toBe(`${sha}+`);
     const next = commit(dir, "Next").slice(0, 10);

@@ -109,6 +109,13 @@ The real address is never in it. `/orders/991?q=asha` becomes `/orders/:id`: eve
 router.afterEach((to) => window.screenshotOrigin?.setPage(to.matched.at(-1)?.path ?? "/"));
 ```
 
+Or with React Router:
+
+```ts
+const matches = matchRoutes(routes, location);
+window.screenshotOrigin?.setPage(matches?.at(-1)?.route.path ?? "/");
+```
+
 For TypeScript, add `"screenshot-origin/client"` to `types` in your `tsconfig.json`.
 
 ## In your app

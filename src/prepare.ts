@@ -35,6 +35,7 @@ export type Prepared = { script: string; commit: string } | { script: null; comm
 export class SetupError extends Error {}
 
 const SHOW = ["preview", "always", "key"];
+const MODIFIERS = ["alt", "option", "shift", "ctrl", "control", "meta", "cmd"];
 const CORNERS = ["bottom-right", "bottom-left", "top-right", "top-left"];
 
 /** The script for the page, or null when this build must not have one. */
@@ -42,6 +43,12 @@ export async function prepare(options: Options, build: Build): Promise<Prepared>
   const { show = "preview", key = "Alt+Shift+O", pages = [] } = options;
   const corners = [options.corner ?? "bottom-right"].flat() as Corner[];
   if (!SHOW.includes(show)) throw new SetupError(`"show" has to be one of ${SHOW.join(", ")}, not "${show}"`);
+  if (show === "key") {
+    const parts = key.split("+").map((part) => part.trim());
+    if (!parts.pop()) throw new SetupError("A shortcut cannot end with an empty key");
+    const unknown = parts.find((part) => !MODIFIERS.includes(part.toLowerCase()));
+    if (unknown !== undefined) throw new SetupError(unknown ? `Unknown modifier "${unknown}" in "key"` : '"key" contains an empty modifier');
+  }
   const wrong = corners.find((corner) => !CORNERS.includes(corner));
   if (wrong !== undefined || corners.length === 0) throw new SetupError(`"corner" has to be one of ${CORNERS.join(", ")}, not "${wrong ?? ""}"`);
   const page = pages.find((pattern) => !pattern.startsWith("/"));

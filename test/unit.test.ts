@@ -128,12 +128,21 @@ test.each([
 
 test.each([
   [{ show: "never" }, /"show" has to be/],
+  [{ show: "key", key: "Alt+Shfit+O" }, /Shfit/],
+  [{ show: "key", key: "Alt++O" }, /modifier/],
+  [{ show: "key", key: "Alt+ " }, /empty key/],
+  [{ show: "key", key: "" }, /empty key/],
   [{ corner: "middle" }, /"corner" has to be/],
   [{ corner: [] }, /"corner" has to be/],
   [{ pages: ["orders"] }, /start with a slash/],
   [{ commit: "main" }, /"commit" has to be/],
 ])("wrong option %j", async (options, message) => {
   await expect(prepare(options as never, { root: ROOT, production: true })).rejects.toThrow(message);
+});
+
+test.each(["F8", " Option + sHiFt + O ", "Ctrl+Alt+O", "Control+Cmd+O", "Meta+O"])("valid key %s", async (key) => {
+  const { script } = await prepare({ show: "key", key, commit: "a1b2c3d" }, { root: ROOT, production: true });
+  expect(script).toBeTruthy();
 });
 
 test("the commit option takes the 64 characters of a repo with SHA-256", async () => {

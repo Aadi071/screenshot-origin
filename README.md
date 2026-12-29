@@ -112,14 +112,19 @@ router.afterEach((to) => window.screenshotOrigin?.setPage(to.matched.at(-1)?.pat
 Or with React Router 6 or 7, where `route.path` is only the part that route declared, so the pattern is every match joined:
 
 ```ts
+import { useEffect } from "react";
 import { matchRoutes, useLocation, type RouteObject } from "react-router";
 
 function pagePattern(routes: RouteObject[], location: ReturnType<typeof useLocation>): string {
-  const path = (matchRoutes(routes, location) ?? [])
-    .map((match) => (match.route.path ?? "").replace(/^\/+|\/+$/g, ""))
-    .filter(Boolean)
-    .join("/");
-  return `/${path}`;
+  let path = "/";
+  for (const match of matchRoutes(routes, location) ?? []) {
+    const routePath = match.route.path ?? "";
+    if (!routePath) continue;
+    // A child declared with a full path (/customers/:name under /customers)
+    // replaces what came before instead of being joined onto it.
+    path = routePath.startsWith("/") ? routePath : `${path === "/" ? "" : path}/${routePath}`;
+  }
+  return path.replace(/\/+$/, "") || "/";
 }
 
 // Call it after each change of page: a component in the layout route runs again on every navigation.

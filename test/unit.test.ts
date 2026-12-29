@@ -42,6 +42,19 @@ describe("page patterns", () => {
     expect(patternOf("/orders/5", pages)).toBe("/orders/:id");
   });
 
+  test.each(["/docs/[...slug]", "/docs/[[...parts]]", "/docs/:path(.*)*", "/docs/*"])("%s covers the rest of the address", (pattern) => {
+    expect(patternOf("/docs/asha/notes", [pattern])).toBe(pattern);
+    expect(patternOf("/docs/asha", [pattern])).toBe(pattern);
+    expect(patternOf("/other/asha/notes", [pattern])).toBe("/other/asha/notes");
+    expect(patternOf("/docs/asha/notes/edit", [`${pattern}/edit`])).toBe("/docs/asha/notes/edit");
+  });
+
+  test("only optional catch-alls match when nothing follows", () => {
+    expect(patternOf("/docs", ["/docs/[...slug]", "/docs/[[...slug]]"])).toBe("/docs/[[...slug]]");
+    expect(patternOf("/docs", ["/docs/:path(.*)*"])).toBe("/docs/:path(.*)*");
+    expect(patternOf("/docs", ["/docs/*"])).toBe("/docs/*");
+  });
+
   test("a real address that is given as a pattern is cleaned", () => {
     expect(cleanPattern("/orders/991?q=asha")).toBe("/orders/:id");
     expect(cleanPattern("/orders/:orderId#top")).toBe("/orders/:orderId");

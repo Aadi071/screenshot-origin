@@ -42,6 +42,20 @@ describe("page patterns", () => {
     expect(patternOf("/orders/5", pages)).toBe("/orders/:id");
   });
 
+  test.each(["/docs/[...slug]", "/docs/[[...parts]]", "/docs/:path(.*)*", "/docs/*"])("%s covers the rest of the address", (pattern) => {
+    expect(patternOf("/docs/asha/notes", [pattern])).toBe(pattern);
+    expect(patternOf("/v2/docs/asha/notes", [`/v2${pattern}`])).toBe(`/v2${pattern}`);
+    expect(patternOf("/docs/asha", [pattern])).toBe(pattern);
+    expect(patternOf("/other/asha/notes", [pattern])).toBe("/other/asha/notes");
+    expect(patternOf("/docs/asha/notes/edit", [`${pattern}/edit`])).toBe("/docs/asha/notes/edit");
+  });
+
+  test("only optional catch-alls match when nothing follows", () => {
+    expect(patternOf("/docs", ["/docs/[...slug]", "/docs/[[...slug]]"])).toBe("/docs/[[...slug]]");
+    expect(patternOf("/docs", ["/docs/:path(.*)*"])).toBe("/docs/:path(.*)*");
+    expect(patternOf("/docs", ["/docs/*"])).toBe("/docs/*");
+  });
+
   test("fixed parts from pages are kept, even with a digit", () => {
     expect(patternOf("/settings/2fa", ["/settings/2fa"])).toBe("/settings/2fa");
     expect(patternOf("/storage/s3", ["/storage/s3"])).toBe("/storage/s3");

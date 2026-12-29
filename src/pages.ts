@@ -26,8 +26,16 @@ export function pathOf({ pathname, hash }: { pathname: string; hash: string }): 
   return inHash ? `${pathname.replace(/\/$/, "")}/#${inHash}` : pathname;
 }
 
-const matches = (pattern: string[], parts: string[]): boolean =>
-  pattern.every((part, i) => part === "*" || (parts[i] !== undefined && (isPlaceholder(part) || part === parts[i]))) && (pattern.at(-1) === "*" || pattern.length === parts.length);
+function matches(pattern: string[], parts: string[]): boolean {
+  const last = pattern.at(-1) ?? "";
+  const optional = last === "*" || /^\[\[\.\.\.[^[\]]+\]\]$/.test(last) || /^:\w+\(\.\*\)\*$/.test(last);
+  const catchAll = optional || /^\[\.\.\.[^[\]]+\]$/.test(last);
+  if (!catchAll && pattern.length !== parts.length) return false;
+
+  // Keep [...slug] in the check because it needs at least one part.
+  const required = optional ? pattern.slice(0, -1) : pattern;
+  return required.every((part, i) => part === "*" || (parts[i] !== undefined && (isPlaceholder(part) || part === parts[i])));
+}
 
 /** Join a pattern that the app gave. Fixed parts from `pages` stay as written: the developer put them in the build. */
 const joinPattern = (pattern: string, keepFixedParts: boolean): string =>

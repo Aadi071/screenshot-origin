@@ -18,7 +18,7 @@ Options for read:
 Options for script:
       --show <when>      preview (default): empty in a production build.
                          always, or key: hidden until the key is pressed
-      --key <keys>       default: Alt+Shift+O
+      --key <keys>       only with --show key. Default: Alt+Shift+O
       --corner <corner>  bottom-right (default), bottom-left, top-right or top-left.
                          Can be given several times
       --page <pattern>   such as "/customers/:name". Can be given several times
@@ -101,6 +101,7 @@ async function main(): Promise<number> {
     const { show, key, corner, page: pages, commit } = values;
     const given = Object.fromEntries(Object.entries({ show, key, corner, pages, commit }).filter(([, value]) => value !== undefined)) as Options;
     const made = await prepare(given, { root: values.dir, production: isProduction(values.mode) });
+    if (made.warning) console.error(made.warning);
     await deliver(made.script ?? "", values.out);
     if (made.script === null) console.error("Production build: the script is empty.");
     else {

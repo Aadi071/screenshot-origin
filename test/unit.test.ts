@@ -140,6 +140,16 @@ test("the commit option takes the 64 characters of a repo with SHA-256", async (
   expect((await prepare({ commit: "a1b2c3d4".repeat(8) }, { root: ROOT, production: false })).commit).toBe("a1b2c3d4a1");
 });
 
+test("an explicit key needs key mode, even when a preview script is omitted", async () => {
+  const build = { root: ROOT, production: true };
+  const preview = await prepare({ key: "F8" }, build);
+  expect(preview.script).toBeNull();
+  expect(preview.warning).toContain('show: "key"');
+  expect((await prepare({ show: "always", key: "F8", commit: "a1b2c3d" }, build)).warning).toBeDefined();
+  expect((await prepare({ show: "key", key: "F8", commit: "a1b2c3d" }, build)).warning).toBeUndefined();
+  expect((await prepare({}, build)).warning).toBeUndefined();
+});
+
 test("the settings cannot end the script tag", async () => {
   const { script } = await prepare({ commit: "a1b2c3d", pages: ["/</script><script>alert(1)"] }, { root: ROOT, production: false });
   expect(script).not.toContain("</script");

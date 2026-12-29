@@ -34,10 +34,12 @@ export function screenshotOrigin(options: Options = {}): Plugin {
       server.ws.on("screenshot-origin:ask", async (_, client) => client.send("screenshot-origin:commit", await builtFrom(root, process.env)));
     },
     async buildStart() {
-      const { script, commit } = await prepare(options, { root, production });
+      const { script, commit, warning } = await prepare(options, { root, production });
       // Frameworks build twice: for the browser and for the server.
-      if (serving || told) return;
+      if (told) return;
       told = true;
+      if (warning) this.warn(warning);
+      if (serving) return;
       if (script === null) this.info("no code, because this is a production build");
       else if (commit) this.info(`the code shows commit ${commit}`);
       else this.warn('the commit is not known. Set "commit" to show it');

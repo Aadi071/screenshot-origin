@@ -109,12 +109,30 @@ The real address is never in it. `/orders/991?q=asha` becomes `/orders/:id`: eve
 router.afterEach((to) => window.screenshotOrigin?.setPage(to.matched.at(-1)?.path ?? "/"));
 ```
 
-Or with React Router:
+Or with React Router 6 or 7, where `route.path` is only the part that route declared, so the pattern is every match joined:
 
 ```ts
-const matches = matchRoutes(routes, location);
-window.screenshotOrigin?.setPage(matches?.at(-1)?.route.path ?? "/");
+import { matchRoutes, useLocation, type RouteObject } from "react-router";
+
+function pagePattern(routes: RouteObject[], location: ReturnType<typeof useLocation>): string {
+  const path = (matchRoutes(routes, location) ?? [])
+    .map((match) => (match.route.path ?? "").replace(/^\/+|\/+$/g, ""))
+    .filter(Boolean)
+    .join("/");
+  return `/${path}`;
+}
+
+// Call it after each change of page: a component in the layout route runs again on every navigation.
+function PageTracker({ routes }: { routes: RouteObject[] }) {
+  const location = useLocation();
+  useEffect(() => {
+    window.screenshotOrigin?.setPage(pagePattern(routes, location));
+  }, [location, routes]);
+  return null;
+}
 ```
+
+Render `<PageTracker routes={routes} />` in the `element` of the layout route, next to `<Outlet />`.
 
 For TypeScript, add `"screenshot-origin/client"` to `types` in your `tsconfig.json`.
 

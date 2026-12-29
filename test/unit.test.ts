@@ -53,6 +53,37 @@ describe("page patterns", () => {
     expect(cleanPattern("/orders/991")).toBe("/orders/:id");
   });
 
+  test.each([":lang?", "[[lang]]"])("an optional %s never puts the person's name in the code", (lang) => {
+    const pattern = `/${lang}/users/:name`;
+    expect(patternOf("/users/asha", [pattern])).toBe(pattern);
+    expect(patternOf("/users/asha", [pattern, "/users/*"])).toBe(pattern);
+    expect(patternOf("/en/users/asha", [pattern])).toBe(pattern);
+    expect(patternOf("/users", [pattern])).toBe("/users");
+    expect(patternOf("/en/users/new/edit", [pattern])).toBe("/en/users/new/edit");
+  });
+
+  test("optional parts can be skipped independently, even when a fixed part also fits", () => {
+    const pattern = "/:lang?/teams/[[team]]/people/:name";
+    for (const path of ["/teams/people/asha", "/teams/red/people/asha", "/fr/teams/people/asha", "/fr/teams/red/people/asha"]) {
+      expect(patternOf(path, [pattern])).toBe(pattern);
+    }
+    expect(patternOf("/docs", ["/:lang?/docs/*"])).toBe("/:lang?/docs/*");
+    expect(patternOf("/fr/docs/a/b", ["/:lang?/docs/*"])).toBe("/:lang?/docs/*");
+    expect(patternOf("/people/asha", ["/:lang?/[[team]]/people/:name"])).toBe("/:lang?/[[team]]/people/:name");
+  });
+
+  test("a final optional marker belongs to the pattern, not the search", () => {
+    const pattern = "/users/:name?";
+    expect(patternOf("/users", [pattern])).toBe(pattern);
+    expect(patternOf("/users/asha", [pattern])).toBe(pattern);
+    expect(cleanPattern(pattern)).toBe(pattern);
+    expect(cleanPattern("/:lang?/users/:name?")).toBe("/:lang?/users/:name?");
+    expect(cleanPattern("/users/:name??q=asha")).toBe(pattern);
+    expect(cleanPattern("/users/:name?q=asha")).toBe("/users/:name");
+    expect(cleanPattern("/users?next=/private")).toBe("/users");
+    expect(cleanPattern("/#/users/:name?#top")).toBe("/#/users/:name?");
+  });
+
   test("a real address that is given as a pattern is cleaned", () => {
     expect(cleanPattern("/orders/991?q=asha")).toBe("/orders/:id");
     expect(cleanPattern("/orders/:orderId#top")).toBe("/orders/:orderId");

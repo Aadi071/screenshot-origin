@@ -42,21 +42,33 @@ async function readAll(files: string[], dir: string, format: string): Promise<nu
   // Loading the picture library takes a moment, and only this command needs it.
   const { inspect } = await import("./read.js");
   const results: Result[] = [];
+  let failed = false;
+  // Report per-file errors on stderr so text results are preserved and JSON stdout stays parseable.
+  const reportError = (message: string): void => {
+    failed = true;
+    console.error(`screenshot-origin: ${message}`);
+  };
   for (const file of files) {
     let image: Buffer;
     try {
       image = await readFile(file);
     } catch (error) {
-      throw new SetupError(`Could not open ${file}: ${(error as Error).message}`);
+      reportError(`Could not open ${file}: ${(error as Error).message}`);
+      continue;
     }
-    const found = await inspect(image).catch((error: Error) => {
-      throw new SetupError(`${file} is not a picture that can be read: ${error.message}`);
-    });
+    let found: Awaited<ReturnType<typeof inspect>>;
+    try {
+      found = await inspect(image);
+    } catch (error) {
+      reportError(`${file} is not a picture that can be read: ${(error as Error).message}`);
+      continue;
+    }
     results.push({ file, ...found, git: found.origin?.commit ? await detailsOf(dir, found.origin.commit) : null });
   }
   if (format === "json") console.log(JSON.stringify(results, null, 2));
-  else console.log(results.map((result) => (files.length > 1 ? `${result.file}\n\n` : "") + text(result)).join("\n\n\n"));
-  return results.every(({ origin }) => origin) ? 0 : 1;
+  else if (results.length > 0) console.log(results.map((result) => (files.length > 1 ? `${result.file}\n\n` : "") + text(result)).join("\n\n\n"));
+  // A failed file has precedence over an otherwise readable image that contains no code.
+  return failed ? 2 : results.every(({ origin }) => origin) ? 0 : 1;
 }
 
 async function deliver(content: string, out: string | undefined): Promise<void> {

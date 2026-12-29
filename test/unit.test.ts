@@ -84,6 +84,13 @@ describe("page patterns", () => {
     expect(cleanPattern("/#/users/:name?#top")).toBe("/#/users/:name?");
   });
 
+  test("a Vue Router parameter with a custom expression keeps the path after ?/", () => {
+    const pattern = "/users/:id(\\d+)?/edit";
+    expect(cleanPattern(pattern)).toBe(pattern);
+    expect(cleanPattern(pattern + "?q=asha")).toBe(pattern);
+    expect(patternOf("/users/42/edit", [pattern])).toBe(pattern);
+  });
+
   test("a real address that is given as a pattern is cleaned", () => {
     expect(cleanPattern("/orders/991?q=asha")).toBe("/orders/:id");
     expect(cleanPattern("/orders/:orderId#top")).toBe("/orders/:orderId");

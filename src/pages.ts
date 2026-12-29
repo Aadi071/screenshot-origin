@@ -29,10 +29,9 @@ export function pathOf({ pathname, hash }: { pathname: string; hash: string }): 
 const matches = (pattern: string[], parts: string[]): boolean =>
   pattern.every((part, i) => part === "*" || (parts[i] !== undefined && (isPlaceholder(part) || part === parts[i]))) && (pattern.at(-1) === "*" || pattern.length === parts.length);
 
-// Keep a complete optional parameter, including its final "?". A search or
-// fragment consumes the rest, except for the "#/" used by hash routers.
+// Keep a named parameter's final "?" as well as the "?/" and "#/" used by routers.
 const routeOnly = (pattern: string): string =>
-  pattern.replace(/((?:^|\/):[\w-]+\?(?=[/?#]|$))|#(?!\/).*|\?.*/g, "$1");
+  pattern.replace(/((?:^|\/):[\w-]+\?(?=[?#]|$))|[?#](?!\/).*/g, "$1");
 
 /** Join a pattern that the app gave. Fixed parts from `pages` stay as written: the developer put them in the build. */
 const joinPattern = (pattern: string, keepFixedParts: boolean): string =>

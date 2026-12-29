@@ -44,6 +44,7 @@ describe("page patterns", () => {
 
   test.each(["/docs/[...slug]", "/docs/[[...parts]]", "/docs/:path(.*)*", "/docs/*"])("%s covers the rest of the address", (pattern) => {
     expect(patternOf("/docs/asha/notes", [pattern])).toBe(pattern);
+    expect(patternOf("/v2/docs/asha/notes", [`/v2${pattern}`])).toBe(`/v2${pattern}`);
     expect(patternOf("/docs/asha", [pattern])).toBe(pattern);
     expect(patternOf("/other/asha/notes", [pattern])).toBe("/other/asha/notes");
     expect(patternOf("/docs/asha/notes/edit", [`${pattern}/edit`])).toBe("/docs/asha/notes/edit");
@@ -53,6 +54,17 @@ describe("page patterns", () => {
     expect(patternOf("/docs", ["/docs/[...slug]", "/docs/[[...slug]]"])).toBe("/docs/[[...slug]]");
     expect(patternOf("/docs", ["/docs/:path(.*)*"])).toBe("/docs/:path(.*)*");
     expect(patternOf("/docs", ["/docs/*"])).toBe("/docs/*");
+  });
+
+  test("fixed parts from pages are kept, even with a digit", () => {
+    expect(patternOf("/settings/2fa", ["/settings/2fa"])).toBe("/settings/2fa");
+    expect(patternOf("/storage/s3", ["/storage/s3"])).toBe("/storage/s3");
+    expect(patternOf("/auth/oauth2/callback", ["/auth/oauth2/callback"])).toBe("/auth/oauth2/callback");
+    expect(patternOf("/settings/2fa/991", ["/settings/2fa/:id"])).toBe("/settings/2fa/:id");
+    // Without `pages`, and through `setPage` (`cleanPattern`), a part with a digit is still hidden.
+    expect(patternOf("/settings/2fa", [])).toBe("/settings/:id");
+    expect(cleanPattern("/settings/2fa")).toBe("/settings/:id");
+    expect(cleanPattern("/orders/991")).toBe("/orders/:id");
   });
 
   test("a real address that is given as a pattern is cleaned", () => {

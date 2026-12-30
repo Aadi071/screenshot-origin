@@ -103,7 +103,9 @@ The command ends with 0 when every picture has a code, with 1 when one has none,
 
 The real address is never in it. `/orders/991?q=asha` becomes `/orders/:id`: everything after the `?` is left out, and so is each part with a number, a sign or a long key.
 
-**A single word cannot be told from the name of a page.** `/customers/asha` stays as it is, unless you list `/customers/:name` in `pages`. Your router can also tell the pattern after each change of page, for example with Vue Router:
+**A single word cannot be told from the name of a page.** `/customers/asha` stays as it is, unless you list `/customers/:name` in `pages`. If the language is optional, `/:lang?/customers/:name` or `/[[lang]]/customers/:name` covers both `/customers/asha` and `/en/customers/asha`.
+
+Your router can also tell the pattern after each change of page, for example with Vue Router:
 
 ```ts
 router.afterEach((to) => window.screenshotOrigin?.setPage(to.matched.at(-1)?.path ?? "/"));

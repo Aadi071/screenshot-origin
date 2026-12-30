@@ -139,6 +139,15 @@ test("the script command warns when nobody says whether this is a production bui
   expect(clear).toEqual(["", "", "", "", ""]);
 });
 
+test("the script command warns about an ignored key without changing the script", async () => {
+  const args = ["script", "--mode", "preview", "--commit", "a1b2c3d"];
+  const plain = await run(args);
+  const ignored = await run([...args, "--key", "F8"]);
+  expect([ignored.code, ignored.stdout]).toEqual([0, plain.stdout]);
+  expect(ignored.stderr).toContain("--show key");
+  expect((await run([...args, "--show", "key", "--key", "F8"])).stderr).toBe("");
+});
+
 test("wrong use ends with 2", async () => {
   const wrong = [[], ["read"], ["read", "missing.png"], ["paint"], ["script", "extra"], ["script", "--corner", "middle"], ["read", "--unknown"], ["read", "a.png", "-f", "xml"]];
   const codes = await Promise.all(wrong.map(async (args) => [args.join(" "), (await run(args)).code]));

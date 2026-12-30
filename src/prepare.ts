@@ -30,7 +30,7 @@ export interface Build {
   env?: Record<string, string | undefined>;
 }
 
-export type Prepared = { script: string; commit: string } | { script: null; commit: null };
+export type Prepared = ({ script: string; commit: string } | { script: null; commit: null }) & { warning?: string };
 
 export class SetupError extends Error {}
 
@@ -54,14 +54,15 @@ export async function prepare(options: Options, build: Build): Promise<Prepared>
   const page = pages.find((pattern) => !pattern.startsWith("/"));
   if (page !== undefined) throw new SetupError(`Each of "pages" has to start with a slash, not "${page}"`);
   if (options.commit !== undefined && !isCommit(options.commit)) throw new SetupError(`"commit" has to be 7 to 64 characters from 0-9 and a-f, not "${options.commit}"`);
-  if (show === "preview" && build.production) return { script: null, commit: null };
+  const warning = options.key !== undefined && show !== "key" ? 'The "key" option is ignored unless you set show: "key" (--show key on the command line).' : undefined;
+  if (show === "preview" && build.production) return { script: null, commit: null, warning };
 
   const commit = options.commit?.slice(0, COMMIT_LENGTH) ?? (await builtFrom(build.root, build.env ?? process.env));
   const settings: Settings = { commit, corners: [...new Set(corners)], pages, key: show === "key" ? key : "" };
   const script = await readFile(new URL("./stamp.js", import.meta.url), "utf8");
   // A "<" could end a script that is written into the HTML.
   const text = JSON.stringify(settings).replaceAll("<", "\\u003c");
-  return { script: script.replace("SCREENSHOT_ORIGIN", () => text), commit };
+  return { script: script.replace("SCREENSHOT_ORIGIN", () => text), commit, warning };
 }
 
 /**

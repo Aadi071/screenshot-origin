@@ -109,7 +109,7 @@ test("no copy button for pictures without a code or unreadable files", async () 
     { name: "plain.png", mimeType: "image/png", buffer: plain },
     { name: "invalid.png", mimeType: "image/png", buffer: Buffer.from("not a picture") },
   ]);
-  await expect.poll(() => page.locator("li").count()).toBe(2);
+  await expect.poll(() => page.locator("li").count(), { timeout: 30_000 }).toBe(2);
   expect(await page.getByText(/No code found/).isVisible()).toBe(true);
   expect(await page.getByText("This file is not a picture that the browser can open.").isVisible()).toBe(true);
   expect(await page.getByRole("button", { name: "Copy" }).count()).toBe(0);

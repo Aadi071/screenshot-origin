@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { detailsOf } from "./git.js";
+import { detailsOf, mainBranch } from "./git.js";
 import { isProduction, prepare, SetupError, type Options } from "./prepare.js";
 import { text, type Result } from "./report.js";
 
@@ -14,6 +14,7 @@ const HELP = `Usage:
 Options for read:
   -d, --dir <folder>     the Git repo of the app. Default: the current folder
   -f, --format <name>    text (default) or json
+      --main <branch>    the main branch, when it is not main or master
 
 Options for script:
       --show <when>      preview (default): empty in a production build.
@@ -36,9 +37,10 @@ Exit codes for read:
 
 Pictures stay on this computer.`;
 
-async function readAll(files: string[], dir: string, format: string): Promise<number> {
+async function readAll(files: string[], dir: string, format: string, main: string | undefined): Promise<number> {
   if (files.length === 0) throw new SetupError("Give at least one picture");
   if (format !== "text" && format !== "json") throw new SetupError(`Unknown format: ${format}`);
+  if (main !== undefined && !(await mainBranch(dir, main))) throw new SetupError(`There is no branch "${main}" in ${dir}. If it is new, try "git fetch"`);
   // Loading the picture library takes a moment, and only this command needs it.
   const { inspect } = await import("./read.js");
   const results: Result[] = [];
@@ -63,7 +65,7 @@ async function readAll(files: string[], dir: string, format: string): Promise<nu
       reportError(`${file} is not a picture that can be read: ${(error as Error).message}`);
       continue;
     }
-    results.push({ file, ...found, git: found.origin?.commit ? await detailsOf(dir, found.origin.commit) : null });
+    results.push({ file, ...found, git: found.origin?.commit ? await detailsOf(dir, found.origin.commit, main) : null });
   }
   if (format === "json") console.log(JSON.stringify(results, null, 2));
   else if (results.length > 0) console.log(results.map((result) => (files.length > 1 ? `${result.file}\n\n` : "") + text(result)).join("\n\n\n"));
@@ -82,6 +84,7 @@ async function main(): Promise<number> {
     options: {
       dir: { type: "string", short: "d", default: process.cwd() },
       format: { type: "string", short: "f", default: "text" },
+      main: { type: "string" },
       show: { type: "string" },
       key: { type: "string" },
       corner: { type: "string", multiple: true },
@@ -103,7 +106,7 @@ async function main(): Promise<number> {
     console.log(HELP);
     return values.help ? 0 : 2;
   }
-  if (command === "read") return readAll(rest, values.dir, values.format);
+  if (command === "read") return readAll(rest, values.dir, values.format, values.main);
   if (rest.length > 0) throw new SetupError(`"${command}" takes no "${rest[0]}"`);
   if (command === "page") {
     await deliver(await readFile(new URL("./reader.html", import.meta.url), "utf8"), values.out);

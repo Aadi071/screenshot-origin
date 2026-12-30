@@ -67,13 +67,13 @@ export interface Details {
   main: { name: string; behind: number; ahead: number } | null;
 }
 
-/** Null outside a Git repo. */
-export async function detailsOf(dir: string, commit: string): Promise<Details | null> {
+/** Null outside a Git repo. `branch` is the main branch, when the user names it. */
+export async function detailsOf(dir: string, commit: string, branch?: string): Promise<Details | null> {
   if (!(await git(dir, "rev-parse", "--git-dir"))) return null;
   const [text, remote, main, shallow] = await Promise.all([
     git(dir, "log", "-1", "--format=%cs%n%s", `${commit}^{commit}`, "--"),
     git(dir, "remote", "get-url", "origin"),
-    mainBranch(dir),
+    mainBranch(dir, branch),
     git(dir, "rev-parse", "--is-shallow-repository"),
   ]);
   const [date, subject = ""] = text?.split("\n") ?? [];
@@ -86,7 +86,12 @@ export async function detailsOf(dir: string, commit: string): Promise<Details | 
   };
 }
 
-async function mainBranch(dir: string): Promise<string | undefined> {
+/** With a `branch`, only that one, from the remote if it is there. Undefined when it does not exist. */
+export async function mainBranch(dir: string, branch?: string): Promise<string | undefined> {
+  if (branch !== undefined) {
+    if (await git(dir, "rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}^{commit}`)) return `origin/${branch}`;
+    return (await git(dir, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`)) ? branch : undefined;
+  }
   const names = [await git(dir, "rev-parse", "--abbrev-ref", "origin/HEAD"), "origin/main", "origin/master", "main", "master"];
   for (const name of names) {
     if (name && (await git(dir, "rev-parse", "--verify", "--quiet", `${name}^{commit}`))) return name;

@@ -53,6 +53,26 @@ test("a commit of another branch, the newest one, and an unknown one", async () 
   expect(texts[2]).toContain("This commit is not in the local copy. Try `git fetch`");
 });
 
+test("--main compares with another branch, from the remote if it is there", async () => {
+  const dir = repo();
+  const sha = git(dir, "rev-parse", "HEAD");
+  git(dir, "checkout", "--quiet", "-b", "develop");
+  commit(dir, "One");
+  commit(dir, "Two");
+  const file = await picture(sha);
+  expect((await run(["read", file, "--main", "develop"], { cwd: dir })).stdout).toContain("This commit is 2 behind develop");
+
+  const copy = path.join(temporaryFolder(), "copy");
+  git(dir, "clone", "--quiet", dir, copy);
+  expect((await run(["read", file, "--main", "develop"], { cwd: copy })).stdout).toContain("This commit is 2 behind origin/develop");
+});
+
+test("--main with a branch that does not exist is an error, also when there is a main", async () => {
+  const { code, stdout, stderr } = await run(["read", await picture("a1b2c3d4e5"), "--main", "trunk"], { cwd: repo() });
+  expect([code, stdout]).toEqual([2, ""]);
+  expect(stderr).toContain('There is no branch "trunk" in');
+});
+
 test("the distance is left out when the copy has only a part of the history", async () => {
   const dir = repo();
   const sha = commit(dir, "Two");

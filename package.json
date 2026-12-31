@@ -1,6 +1,6 @@
 {
   "name": "screenshot-origin",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Turn a bug screenshot into the exact commit, page and window size of your web app.",
   "keywords": [
     "screenshot",

@@ -58,7 +58,9 @@ test("F7: the command and the web page give the same answer", async ({ expect })
   await page.setInputFiles("input", files);
   await expect.poll(() => page.locator("li").count(), { timeout: 30_000 }).toBe(files.length);
   // The newest is on top.
-  const shown = (await page.locator("li > div").allInnerTexts()).reverse().map((text) => text.replace(/\s+/g, " "));
+  const shown = (await page.locator("li > div").evaluateAll((cards) => cards.map((card) =>
+    [...card.querySelectorAll<HTMLElement>("h2, dl, p")].map((part) => part.innerText).join(" ")
+  ))).reverse().map((text) => text.replace(/\s+/g, " "));
   const expected = results.map(({ file, origin: found, reason }) => {
     const answer = found ? `Commit ${found.commit} Page ${found.page} Window ${found.width} x ${found.height}` : `No code found. ${reason}.`;
     return `${path.basename(file)} ${answer}`;
@@ -68,6 +70,49 @@ test("F7: the command and the web page give the same answer", async ({ expect })
   // Nothing leaves the page, even when its code would try.
   expect(requests.filter((url) => !url.startsWith("blob:") && !url.startsWith("file:"))).toEqual([]);
   expect(await page.evaluate(() => fetch("https://example.com").then(() => "sent", () => "blocked"))).toBe("blocked");
+});
+
+test("copies a valid result with the keyboard and reports clipboard failures", async () => {
+  const page = await open();
+  await page.addInitScript(() => {
+    const copied: string[] = [];
+    Object.defineProperty(window, "copied", { value: copied });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (text: string) => { copied.push(text); } },
+    });
+  });
+  await page.goto(pathToFileURL(path.join(ROOT, "dist/reader.html")).href);
+  await page.setInputFiles("input", { name: "valid.png", mimeType: "image/png", buffer: shot });
+  const copy = page.getByRole("button", { name: "Copy" });
+  await copy.focus();
+  await copy.press("Enter");
+  await expect.poll(() => page.getByRole("status").textContent()).toBe("Copied");
+  expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([
+    `Commit   ${COMMIT}\nPage     /orders/:id\nWindow   1440 x 900`,
+  ]);
+  await expect.poll(() => page.getByRole("status").textContent(), { timeout: 5000 }).toBe("");
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async () => { throw new Error("Denied"); } },
+    });
+  });
+  await copy.click();
+  await expect.poll(() => page.getByRole("status").textContent()).toBe("Could not copy. Select the text to copy it manually.");
+});
+
+test("no copy button for pictures without a code or unreadable files", async () => {
+  const page = await open();
+  await page.goto(pathToFileURL(path.join(ROOT, "dist/reader.html")).href);
+  await page.setInputFiles("input", [
+    { name: "plain.png", mimeType: "image/png", buffer: plain },
+    { name: "invalid.png", mimeType: "image/png", buffer: Buffer.from("not a picture") },
+  ]);
+  await expect.poll(() => page.locator("li").count(), { timeout: 30_000 }).toBe(2);
+  expect(await page.getByText(/No code found/).isVisible()).toBe(true);
+  expect(await page.getByText("This file is not a picture that the browser can open.").isVisible()).toBe(true);
+  expect(await page.getByRole("button", { name: "Copy" }).count()).toBe(0);
 });
 
 test("F8: a reason when there is no code", async () => {

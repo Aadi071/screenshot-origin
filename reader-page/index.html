@@ -34,6 +34,11 @@ dt { color: var(--quiet); }
 dd { overflow-wrap: anywhere; font: 14px/1.6 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
 dd small { display: block; color: var(--quiet); font: 13px/1.4 system-ui, sans-serif; }
 li p { color: var(--text); }
+.copy { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.copy button { border: 1px solid var(--line); border-radius: 5px; padding: 4px 10px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.copy button:hover { border-color: var(--accent); }
+.copy button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.copy span { color: var(--quiet); font-size: 13px; }
 @media (max-width: 440px) { li { grid-template-columns: 1fr; } li img { display: none; } }
 </style>
 </head>

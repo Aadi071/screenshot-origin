@@ -34,12 +34,38 @@ function describe({ origin, reason }: Found): HTMLElement {
   return element("dl", ...rows.flatMap(([name, value]) => [element("dt", name), element("dd", ...value)]));
 }
 
+function copyButton({ commit, changed, page, width, height }: NonNullable<Found["origin"]>): HTMLElement {
+  const text = `Commit   ${commit ?? "not known"}${changed && commit ? "+" : ""}\nPage     ${page}\nWindow   ${width} x ${height}`;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Copy";
+  const status = element("span");
+  status.setAttribute("role", "status");
+  let reset: ReturnType<typeof setTimeout> | undefined;
+  button.addEventListener("click", async () => {
+    clearTimeout(reset);
+    status.textContent = "";
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Copied";
+      reset = setTimeout(() => { status.textContent = ""; }, 2000);
+    } catch {
+      status.textContent = "Could not copy. Select the text to copy it manually.";
+    }
+  });
+  const controls = element("div", button, status);
+  controls.className = "copy";
+  return controls;
+}
+
 async function show(files: Iterable<File>): Promise<void> {
   for (const file of files) {
-    const answer = await inspect(file).then(describe, () => element("p", "This file is not a picture that the browser can open."));
+    const result = await inspect(file).catch(() => null);
+    const answer = result ? describe(result) : element("p", "This file is not a picture that the browser can open.");
+    const controls = result?.origin ? [copyButton(result.origin)] : [];
     const picture = Object.assign(new Image(), { alt: "", src: URL.createObjectURL(file) });
     picture.onload = picture.onerror = () => URL.revokeObjectURL(picture.src);
-    list.prepend(element("li", picture, element("div", element("h2", file.name), answer)));
+    list.prepend(element("li", picture, element("div", element("h2", file.name), answer, ...controls)));
   }
 }
 

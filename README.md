@@ -147,7 +147,7 @@ For TypeScript, add `"screenshot-origin/client"` to `types` in your `tsconfig.js
 
 - The code is about 66 pixels wide, and larger for long page names and very wide windows.
 - Clicks go through it, screen readers do not see it, and open dialogs do not cover it. This is tested in Chrome, Firefox and WebKit, the engine of Safari.
-- The script is 10 KB, and only in builds that show the code.
+- The script is 11 KB, and only in builds that show the code.
 - Tests that compare pictures of your app see a change with every commit. Hide the code there: `canvas[data-screenshot-origin]`.
 
 ## Limits

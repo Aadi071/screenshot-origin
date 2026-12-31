@@ -27,6 +27,9 @@ const HOSTS = [
   "RENDER_GIT_COMMIT",
   "GITHUB_SHA",
   "CI_COMMIT_SHA",
+  "BITBUCKET_COMMIT",
+  "CIRCLE_SHA1",
+  "BUILD_SOURCEVERSION",
 ];
 
 /** Up to 40 characters, or 64 in repos that use SHA-256. */
@@ -35,7 +38,15 @@ export const isCommit = (text: string | undefined): text is string => /^[0-9a-f]
 /** The commit of a build, with a `+` for uncommitted changes. Empty when it is not known. */
 export async function builtFrom(dir: string, env: Env): Promise<string> {
   const head = await git(dir, "rev-parse", "HEAD");
-  if (!head) return (HOSTS.map((name) => env[name]).find(isCommit) ?? "").slice(0, COMMIT_LENGTH);
+  if (!head) {
+    for (const name of HOSTS) {
+      // In Azure Pipelines a TFVC changeset number can look like a short Git commit.
+      if (name === "BUILD_SOURCEVERSION" && env.BUILD_REPOSITORY_PROVIDER === "TfsVersionControl") continue;
+      const value = env[name];
+      if (isCommit(value)) return value.slice(0, COMMIT_LENGTH);
+    }
+    return "";
+  }
   // On a CI server, new files are downloads and reports rather than code.
   const changes = await git(dir, "status", "--porcelain", `--untracked-files=${env.CI ? "no" : "normal"}`);
   return `${((await pullRequestCommit(head, env)) ?? head).slice(0, COMMIT_LENGTH)}${changes ? "+" : ""}`;

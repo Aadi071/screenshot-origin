@@ -86,6 +86,10 @@ test("a build without a Git folder asks the host", async () => {
   expect(await builtFrom(dir, { COMMIT_REF: "main" })).toBe("");
   expect(await builtFrom(dir, { WORKERS_CI_COMMIT_SHA: "0123456789abcdef0123456789abcdef01234567" })).toBe("0123456789");
   expect(await builtFrom(dir, { RAILWAY_GIT_COMMIT_SHA: "0123456789abcdef0123456789abcdef01234567" })).toBe("0123456789");
+  expect(await builtFrom(dir, { BITBUCKET_COMMIT: "0123456789abcdef0123456789abcdef01234567" })).toBe("0123456789");
+  expect(await builtFrom(dir, { CIRCLE_SHA1: "0123456789abcdef0123456789abcdef01234567" })).toBe("0123456789");
+  expect(await builtFrom(dir, { BUILD_SOURCEVERSION: "0123456789abcdef0123456789abcdef01234567" })).toBe("0123456789");
+  expect(await builtFrom(dir, { BUILD_REPOSITORY_PROVIDER: "TfsVersionControl", BUILD_SOURCEVERSION: "1234567" })).toBe("");
   // Repos with SHA-256 have commits of 64 characters.
   expect(await builtFrom(dir, { VERCEL_GIT_COMMIT_SHA: "0123456789abcdef".repeat(4) })).toBe("0123456789");
   expect(await builtFrom(dir, { VERCEL_GIT_COMMIT_SHA: `${"0123456789abcdef".repeat(4)}0` })).toBe("");

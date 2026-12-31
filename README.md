@@ -145,7 +145,7 @@ For TypeScript, add `"screenshot-origin/client"` to `types` in your `tsconfig.js
 
 ## In your app
 
-- The code is about 66 pixels wide, and larger for long page names and very wide windows.
+- The code is about 66 pixels wide, and larger for long page names and very wide windows. [How a scroll bar made it unreadable](docs/scroll-bar.md) tells why its place in the corner matters.
 - Clicks go through it, screen readers do not see it, and open dialogs do not cover it. This is tested in Chrome, Firefox and WebKit, the engine of Safari.
 - The script is 11 KB, and only in builds that show the code.
 - Tests that compare pictures of your app see a change with every commit. Hide the code there: `canvas[data-screenshot-origin]`.

@@ -233,16 +233,16 @@ describe("markdown report", () => {
     expect(markdown(result("Fix the totals"))).toBe([
       "|  |  |",
       "| --- | --- |",
-      '| Commit | [abc1234def](https://github.com/acme/shop/tree/abc1234def) (24 Dec 2026, "Fix the totals") |',
-      "| Page | /orders/:id |",
+      '| Commit | [abc1234def](https://github.com/acme/shop/tree/abc1234def) (24 Dec 2026, "` Fix the totals `") |',
+      "| Page | ` /orders/:id ` |",
       "| Window | 1440 x 900 |",
       "| Note | This commit is 3 behind origin/main |",
     ].join("\n"));
   });
 
   test("a difficult commit message cannot break the table or notify anybody", () => {
-    const table = markdown(result("Fix a|b <b>bold</b> in C:\\path, thanks @asha and @acme/shop"));
-    expect(table).toContain('"Fix a\\|b &lt;b>bold&lt;/b> in C:\\\\path, thanks \\@asha and \\@acme/shop"');
+    const table = markdown(result("Fix a|b <b>bold</b> in C:\\path, thanks @asha and @acme/shop, see #21 and the ` character"));
+    expect(table).toContain('"`` Fix a\\|b <b>bold</b> in C:\\path, thanks @asha and @acme/shop, see #21 and the ` character ``"');
     // Every row still has exactly two cells.
     for (const row of table.split("\n")) expect(row.replace(/\\\|/g, "").split("|")).toHaveLength(4);
   });

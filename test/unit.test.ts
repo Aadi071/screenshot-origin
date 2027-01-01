@@ -3,6 +3,7 @@ import { parse, write } from "../dist/format.js";
 import { urlOf } from "../dist/git.js";
 import { isProduction, prepare } from "../dist/index.js";
 import { cleanPattern, pathOf, patternOf } from "../dist/pages.js";
+import { markdown, type Result } from "../dist/report.js";
 import { ROOT } from "./fixture.js";
 
 describe("page patterns", () => {
@@ -214,4 +215,42 @@ test("an explicit key needs key mode, even when a preview script is omitted", as
 test("the settings cannot end the script tag", async () => {
   const { script } = await prepare({ commit: "a1b2c3d", pages: ["/</script><script>alert(1)"] }, { root: ROOT, production: false });
   expect(script).not.toContain("</script");
+});
+
+describe("markdown report", () => {
+  const result = (subject: string): Result => ({
+    file: "shot.png",
+    origin: { commit: "abc1234def", changed: false, page: "/orders/:id", width: 1440, height: 900 },
+    reason: null,
+    git: {
+      known: { subject, date: "2026-12-24" },
+      url: "https://github.com/acme/shop/tree/abc1234def",
+      main: { name: "origin/main", behind: 3, ahead: 0 },
+    },
+  });
+
+  test("a small table with a link to the commit", () => {
+    expect(markdown(result("Fix the totals"))).toBe([
+      "|  |  |",
+      "| --- | --- |",
+      '| Commit | [abc1234def](https://github.com/acme/shop/tree/abc1234def) (24 Dec 2026, "` Fix the totals `") |',
+      "| Page | ` /orders/:id ` |",
+      "| Window | 1440 x 900 |",
+      "| Note | This commit is 3 behind origin/main |",
+    ].join("\n"));
+  });
+
+  test("a difficult commit message cannot break the table or notify anybody", () => {
+    const table = markdown(result("Fix a|b <b>bold</b> in C:\\path, thanks @asha and @acme/shop, see #21 and the ` character"));
+    expect(table).toContain('"`` Fix a\\|b <b>bold</b> in C:\\path, thanks @asha and @acme/shop, see #21 and the ` character ``"');
+    // Every row still has exactly two cells.
+    for (const row of table.split("\n")) expect(row.replace(/\\\|/g, "").split("|")).toHaveLength(4);
+  });
+
+  test("no code, and a commit the build did not know", () => {
+    expect(markdown({ file: "shot.png", origin: null, reason: "the picture has no code", git: null })).toBe("No code found. the picture has no code.");
+    const unknown: Result = { file: "shot.png", origin: { commit: null, changed: true, page: "/", width: 800, height: 600 }, reason: null, git: null };
+    expect(markdown(unknown)).toContain("| Commit | not known |");
+    expect(markdown(unknown)).toContain("The build had changes that are not in this commit");
+  });
 });

@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { detailsOf } from "./git.js";
 import { isProduction, prepare, SetupError, type Options } from "./prepare.js";
-import { text, type Result } from "./report.js";
+import { markdown, text, type Result } from "./report.js";
 
 const HELP = `Usage:
   screenshot-origin read <picture...>     say which commit and page a screenshot shows
@@ -13,7 +13,7 @@ const HELP = `Usage:
 
 Options for read:
   -d, --dir <folder>     the Git repo of the app. Default: the current folder
-  -f, --format <name>    text (default) or json
+  -f, --format <name>    text (default), json or markdown
   A picture named "-" is read from standard input, so a pipe works:
   curl -s <url> | screenshot-origin read -
 
@@ -54,7 +54,7 @@ function fromStandardInput(): Promise<Buffer> {
 
 async function readAll(files: string[], dir: string, format: string): Promise<number> {
   if (files.length === 0) throw new SetupError("Give at least one picture");
-  if (format !== "text" && format !== "json") throw new SetupError(`Unknown format: ${format}`);
+  if (format !== "text" && format !== "json" && format !== "markdown") throw new SetupError(`Unknown format: ${format}`);
   // Loading the picture library takes a moment, and only this command needs it.
   const { inspect } = await import("./read.js");
   const results: Result[] = [];
@@ -82,7 +82,7 @@ async function readAll(files: string[], dir: string, format: string): Promise<nu
     results.push({ file, ...found, git: found.origin?.commit ? await detailsOf(dir, found.origin.commit) : null });
   }
   if (format === "json") console.log(JSON.stringify(results, null, 2));
-  else if (results.length > 0) console.log(results.map((result) => (files.length > 1 ? `${result.file}\n\n` : "") + text(result)).join("\n\n\n"));
+  else if (results.length > 0) console.log(results.map((result) => (files.length > 1 ? `${result.file}\n\n` : "") + (format === "markdown" ? markdown(result) : text(result))).join("\n\n\n"));
   // A failed file has precedence over an otherwise readable image that contains no code.
   return failed ? 2 : results.every(({ origin }) => origin) ? 0 : 1;
 }

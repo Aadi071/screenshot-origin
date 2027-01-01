@@ -93,7 +93,7 @@ For Webpack, there is [a sample plugin](examples/webpack-plugin.mjs), and [Addin
 | Web page | `npx screenshot-origin page --out reader.html` writes a single file. Open it, or put it on any web server. Choose, drop or paste a picture. The page is not allowed to connect to anything, so pictures stay on the computer |
 | Code | `import { read } from "screenshot-origin"`, and `await read(image)` gives the commit, page and window size, or `null` |
 
-The command ends with 0 when every picture has a code, with 1 when one has none, and with 2 when a picture could not be opened. `--format json` is for scripts.
+The command ends with 0 when every picture has a code, with 1 when one has none, and with 2 when a picture could not be opened. `--format json` is for scripts, and `--format markdown` gives a small table to paste into an issue.
 
 ## What the code says
 
